@@ -56,6 +56,100 @@ const String homeUrl = 'https://inventoryopname.infinityfree.me/';
 const Color navy = Color(0xFF0F172A);
 const Color indigo = Color(0xFF4F46E5);
 
+/// Hook JavaScript yang disuntikkan ke WebView (unduhan blob, import,
+/// cetak/PDF, WhatsApp). Disimpan sebagai konstanta top-level supaya test
+/// bisa memvalidasi sintaksnya dengan `node --check` — PELAJARAN v+3/v+4:
+/// escape `\/` di dalam string Dart DIHAPUS Dart, sehingga regex JS
+/// `/...data:image\/[^\"]+.../` berubah menjadi sintaks JS yang tidak valid
+/// dan SELURUH hook mati diam-diam (PDF + Import + Export mati, WhatsApp
+/// selamat hanya berkat NavigationDelegate). Jangan pernah menulis regex
+/// literal JS yang mengandung `/` di dalam string Dart — pakai
+/// `new RegExp('...')` dengan string biasa.
+const String kInventarisWebHook = '''
+(function(){
+  if (window.__invDownloadHooked) return;
+  window.__invDownloadHooked = true;
+  var origClick = HTMLAnchorElement.prototype.click;
+  var origRevoke = URL.revokeObjectURL.bind(URL);
+  URL.revokeObjectURL = function(){};
+  HTMLAnchorElement.prototype.click = function(){
+    try {
+      var href = this.getAttribute('href') || '';
+      var dl = this.getAttribute('download');
+      if (dl && href.indexOf('blob:') === 0) {
+        var name = dl;
+        fetch(href).then(function(r){ return r.blob(); }).then(function(b){
+          var fr = new FileReader();
+          fr.onloadend = function(){
+            var b64 = String(fr.result).split(',')[1];
+            InventarisDownload.postMessage(JSON.stringify({filename: name, data: b64}));
+          };
+          fr.readAsDataURL(b);
+        }).catch(function(){ origClick.call(this); });
+        return;
+      }
+    } catch (e) {}
+    return origClick.call(this);
+  };
+  // Import: ganti .click() pada input file tersembunyi dengan pemilih
+  // file native. File yang dipilih diumpankan kembali ke importExcel().
+  var fileInput = document.getElementById('excelFileInput');
+  if (fileInput && !fileInput.__invHooked) {
+    fileInput.__invHooked = true;
+    fileInput.click = function(){ InventarisImport.postMessage('pick'); };
+  }
+  window.__invImportBytes = function(name, b64){
+    var bin = atob(b64);
+    var arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    var file = new File([arr], name, {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    importExcel({target: {files: [file]}});
+  };
+  // Cetak/PDF: window.print() tidak jalan di WebView — kirim data laporan
+  // (dengan filter yang sama seperti Export Excel) ke Flutter sebagai JSON.
+  window.print = function(){
+    var dataToExport = items.filter(function(item){
+      if (currentReportType === 'maintenance') return item.formMode === 'maintenance';
+      return item.formMode !== 'maintenance';
+    });
+    if (currentUser && currentUser.role === 'user' && currentUser.username) {
+      dataToExport = dataToExport.filter(function(item){
+        return item.createdBy && item.createdBy.toLowerCase() === currentUser.username.toLowerCase();
+      });
+    }
+    if (selectedPtFilter !== 'ALL') {
+      dataToExport = dataToExport.filter(function(item){ return (item.companyName ? item.companyName.trim() : 'Umum') === selectedPtFilter; });
+    }
+    if (selectedBranchFilter !== 'ALL') {
+      dataToExport = dataToExport.filter(function(item){ return (item.branch ? item.branch.trim() : 'Pusat') === selectedBranchFilter; });
+    }
+    InventarisPrint.postMessage('REPORT:' + JSON.stringify({
+      title: document.getElementById('tableHeaderTitle').innerText,
+      items: dataToExport
+    }));
+  };
+  // window.open: WebView tidak mendukung jendela baru. Dua pemakaian di
+  // web ini ditangani terpisah — WhatsApp dibuka di luar aplikasi,
+  // jendela kosong (label QR) dipalsukan supaya print-nya tertangkap.
+  window.open = function(url, target){
+    if (url && url.indexOf('api.whatsapp.com') !== -1) {
+      InventarisOpen.postMessage(url);
+      return null;
+    }
+    var w = { _html: '',
+      document: { write: function(s){ w._html += s; }, close: function(){} },
+      focus: function(){},
+      print: function(){
+        var m = w._html.match(new RegExp('src="(data:image/[^"]+)"'));
+        var t = w._html.match(new RegExp('<b>([^<]*)</b>'));
+        InventarisPrint.postMessage('QR:' + JSON.stringify({img: m ? m[1] : '', text: t ? t[1] : ''}));
+      },
+      close: function(){} };
+    return w;
+  };
+})();''';
+
+
 class InventarisProApp extends StatelessWidget {
   const InventarisProApp({super.key});
 
@@ -180,89 +274,7 @@ class _InventarisProPageState extends State<InventarisProPage> {
   /// ke Flutter lewat channel InventarisDownload. revokeObjectURL dibuat
   /// no-op supaya blob tidak dihapus sebelum sempat dibaca.
   Future<void> _injectDownloadHook() async {
-    const hook = '''
-(function(){
-  if (window.__invDownloadHooked) return;
-  window.__invDownloadHooked = true;
-  var origClick = HTMLAnchorElement.prototype.click;
-  var origRevoke = URL.revokeObjectURL.bind(URL);
-  URL.revokeObjectURL = function(){};
-  HTMLAnchorElement.prototype.click = function(){
-    try {
-      var href = this.getAttribute('href') || '';
-      var dl = this.getAttribute('download');
-      if (dl && href.indexOf('blob:') === 0) {
-        var name = dl;
-        fetch(href).then(function(r){ return r.blob(); }).then(function(b){
-          var fr = new FileReader();
-          fr.onloadend = function(){
-            var b64 = String(fr.result).split(',')[1];
-            InventarisDownload.postMessage(JSON.stringify({filename: name, data: b64}));
-          };
-          fr.readAsDataURL(b);
-        }).catch(function(){ origClick.call(this); });
-        return;
-      }
-    } catch (e) {}
-    return origClick.call(this);
-  };
-  // Import: ganti .click() pada input file tersembunyi dengan pemilih
-  // file native. File yang dipilih diumpankan kembali ke importExcel().
-  var fileInput = document.getElementById('excelFileInput');
-  if (fileInput && !fileInput.__invHooked) {
-    fileInput.__invHooked = true;
-    fileInput.click = function(){ InventarisImport.postMessage('pick'); };
-  }
-  window.__invImportBytes = function(name, b64){
-    var bin = atob(b64);
-    var arr = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-    var file = new File([arr], name, {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-    importExcel({target: {files: [file]}});
-  };
-  // Cetak/PDF: window.print() tidak jalan di WebView — kirim data laporan
-  // (dengan filter yang sama seperti Export Excel) ke Flutter sebagai JSON.
-  window.print = function(){
-    var dataToExport = items.filter(function(item){
-      if (currentReportType === 'maintenance') return item.formMode === 'maintenance';
-      return item.formMode !== 'maintenance';
-    });
-    if (currentUser && currentUser.role === 'user' && currentUser.username) {
-      dataToExport = dataToExport.filter(function(item){
-        return item.createdBy && item.createdBy.toLowerCase() === currentUser.username.toLowerCase();
-      });
-    }
-    if (selectedPtFilter !== 'ALL') {
-      dataToExport = dataToExport.filter(function(item){ return (item.companyName ? item.companyName.trim() : 'Umum') === selectedPtFilter; });
-    }
-    if (selectedBranchFilter !== 'ALL') {
-      dataToExport = dataToExport.filter(function(item){ return (item.branch ? item.branch.trim() : 'Pusat') === selectedBranchFilter; });
-    }
-    InventarisPrint.postMessage('REPORT:' + JSON.stringify({
-      title: document.getElementById('tableHeaderTitle').innerText,
-      items: dataToExport
-    }));
-  };
-  // window.open: WebView tidak mendukung jendela baru. Dua pemakaian di
-  // web ini ditangani terpisah — WhatsApp dibuka di luar aplikasi,
-  // jendela kosong (label QR) dipalsukan supaya print-nya tertangkap.
-  window.open = function(url, target){
-    if (url && url.indexOf('api.whatsapp.com') !== -1) {
-      InventarisOpen.postMessage(url);
-      return null;
-    }
-    var w = { _html: '',
-      document: { write: function(s){ w._html += s; }, close: function(){} },
-      focus: function(){},
-      print: function(){
-        var m = w._html.match(/src="(data:image\/[^"]+)"/);
-        var t = w._html.match(/<b>([^<]*)<\/b>/);
-        InventarisPrint.postMessage('QR:' + JSON.stringify({img: m ? m[1] : '', text: t ? t[1] : ''}));
-      },
-      close: function(){} };
-    return w;
-  };
-})();''';
+    const hook = kInventarisWebHook;
     try {
       await _controller.runJavaScript(hook);
     } catch (_) {

@@ -75,6 +75,33 @@ Yang dicek dari situs (browser, 3 Des 10:23–10:24 WIB, tanpa login):
   (A8:37:E5:7E…, import ulang ke cacerts jdk17 + matikan semua daemon
   Gradle). Repo GitHub: https://github.com/danryu655-ship-it/inventaris-pro-apk
 
+## APK v1.0.0+4 (3 Des 2026) — ukuran ramping (split per prosesor)
+
+- Isi sama persis dengan v+3, hanya build `--split-per-abi`: arm64
+  17.734.260 byte (SHA256 `74b69113…71df64`, versionCode 2004),
+  armeabi-v7a 15,6 MB (1004), x86_64 19,0 MB (4004). Tanda tangan sama.
+- Penyebab 51 MB di v+3: APK gemuk berisi mesin Flutter + kode Dart
+  untuk 3 ABI sekaligus (libflutter.so 11,3+8,5+12,5 MB; libapp.so
+  5,4+5,6+6,3 MB).
+
+## APK v1.0.0+5 (3 Des 2026) — perbaikan akar masalah PDF
+
+- Laporan user 3 Des ~13:45 WIB: WhatsApp sudah bisa, PDF belum bisa.
+  Akar masalah: DUA regex literal JS di hook (`/src="(data:image\/…)/`
+  dan `/<b>([^<]*)<\/b>/`) — escape `\/` di dalam string Dart DIHAPUS
+  Dart, sehingga JS yang sampai ke HP menjadi regex tidak valid
+  (`/src="(data:image/: Unterminated group`) dan SELURUH hook mati
+  diam-diam di v+3/v+4 (PDF + Import + Export mati; WhatsApp selamat
+  hanya berkat NavigationDelegate). Terbukti: skrip lama gagal
+  `node --check`, skrip baru lolos.
+- Perbaikan: regex ditulis `new RegExp('...')` (tanpa `/` pembatas);
+  hook dipindah ke konstanta top-level `kInventarisWebHook` + test baru
+  `hook JavaScript valid menurut node --check` supaya kesalahan ini
+  tertangkap sebelum build. Ukuran sama seperti v+4 (arm64 17,7 MB,
+  SHA256 `5ef2d9b3…e1c5ac3`, versionCode 2005).
+- Belum terkonfirmasi di HP user — menunggu user coba PDF, Export,
+  dan Import (ketiganya sempat ikut mati di v+3/v+4).
+
 ## Build ulang
 
 ```sh

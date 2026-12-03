@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventaris Pro - Login & Cloud GSheet</title>
+    
+    <!-- Favicon Logo Aplikasi -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='bgGrad' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%233730a3'/%3E%3C/linearGradient%3E%3ClinearGradient id='accentGrad' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23818cf8'/%3E%3Cstop offset='100%25' stop-color='%23c7d2fe'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='32' y='32' width='448' height='448' rx='104' fill='url(%23bgGrad)'/%3E%3Cpath d='M356 228c-4.4 0-8.8.4-13.1 1.2C331.4 191.1 295.4 164 252 164c-42.5 0-77.7 30.7-85.3 71.1-23.4 3.7-40.7 23.9-40.7 48.1 0 26.8 21.8 48.8 48.8 48.8h181.8c24.6 0 44.6-20 44.6-44.6 0-23.7-18.5-43.1-42.2-43.4z' fill='url(%23accentGrad)' opacity='0.9'/%3E%3Cg fill='%23ffffff'%3E%3Crect x='136' y='276' width='240' height='32' rx='8' opacity='0.95'/%3E%3Ccircle cx='160' cy='292' r='6' fill='%234f46e5'/%3E%3Crect x='136' y='324' width='240' height='32' rx='8' opacity='0.75'/%3E%3Ccircle cx='160' cy='340' r='6' fill='%234f46e5'/%3E%3Crect x='136' y='372' width='240' height='32' rx='8' opacity='0.55'/%3E%3Ccircle cx='160' cy='388' r='6' fill='%234f46e5'/%3E%3C/g%3E%3Ccircle cx='256' cy='192' r='24' fill='%23ffffff'/%3E%3Cpath d='M244 204h24v36h-24z' fill='%23ffffff'/%3E%3C/svg%3E">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- SheetJS untuk membaca dan membuat file Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- QRCode.js untuk membuat QR Code otomatis -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        @media print {
+            body * { visibility: hidden; }
+            #print-area, #print-area * { visibility: visible; }
+            #print-area { position: absolute; left: 0; top: 0; width: 100%; }
+            .print-hidden, .print-hidden-col { display: none !important; }
+            [contenteditable="true"] { border: none !important; background: transparent !important; }
+        }
+        .qrcode-box img, .qrcode-box canvas {
+            display: block;
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans text-slate-800 antialiased pb-24">
+
+    <!-- HALAMAN OTENTIKASI (LOGIN / REGISTER / RESET PASSWORD) -->
+    <div id="authPage" class="fixed inset-0 bg-slate-900 z-50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-8 space-y-6">
+            
+            <!-- FORM LOGIN -->
+            <div id="loginSection" class="space-y-6">
+                <div class="text-center space-y-3">
+                    <div class="mx-auto flex justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="w-16 h-16 shadow-lg rounded-2xl">
+                            <defs>
+                                <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#4f46e5" />
+                                    <stop offset="100%" stop-color="#3730a3" />
+                                </linearGradient>
+                                <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#818cf8" />
+                                    <stop offset="100%" stop-color="#c7d2fe" />
+                                </linearGradient>
+                            </defs>
+                            <rect x="32" y="32" width="448" height="448" rx="104" fill="url(#bgGrad)" />
+                            <path d="M356 228c-4.4 0-8.8.4-13.1 1.2C331.4 191.1 295.4 164 252 164c-42.5 0-77.7 30.7-85.3 71.1-23.4 3.7-40.7 23.9-40.7 48.1 0 26.8 21.8 48.8 48.8 48.8h181.8c24.6 0 44.6-20 44.6-44.6 0-23.7-18.5-43.1-42.2-43.4z" fill="url(#accentGrad)" opacity="0.9" />
+                            <g fill="#ffffff">
+                                <rect x="136" y="276" width="240" height="32" rx="8" opacity="0.95" />
+                                <circle cx="160" cy="292" r="6" fill="#4f46e5" />
+                                <rect x="136" y="324" width="240" height="32" rx="8" opacity="0.75" />
+                                <circle cx="160" cy="340" r="6" fill="#4f46e5" />
+                                <rect x="136" y="372" width="240" height="32" rx="8" opacity="0.55" />
+                                <circle cx="160" cy="388" r="6" fill="#4f46e5" />
+                            </g>
+                            <circle cx="256" cy="192" r="24" fill="#ffffff" />
+                            <path d="M244 204h24v36h-24z" fill="#ffffff" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900">Login Inventaris Pro</h2>
+                        <p class="text-xs text-slate-500">Masukkan akun Anda untuk mengakses sistem cloud</p>
+                    </div>
+                </div>
+
+                <form onsubmit="handleLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Username</label>
+                        <input type="text" id="loginUsername" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Username Anda">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Password</label>
+                        <div class="relative">
+                            <input type="password" id="loginPassword" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 pr-10" placeholder="••••••••">
+                            <button type="button" onclick="togglePassword('loginPassword', 'eyeIconLogin')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
+                                <span id="eyeIconLogin">👁️‍🗨️</span>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl shadow-lg transition cursor-pointer text-sm">Masuk ke Sistem 🚀</button>
+                </form>
+
+                <div class="text-center space-y-2 pt-2 border-t border-slate-100">
+                    <div class="text-xs text-slate-500">
+                        Belum punya akun? <button onclick="switchAuthMode('register')" class="text-indigo-600 font-bold hover:underline cursor-pointer">Daftar di sini</button>
+                    </div>
+                    <div class="text-xs text-slate-500">
+                        Lupa password akun? <button onclick="switchAuthMode('reset')" class="text-rose-600 font-bold hover:underline cursor-pointer">Reset Password</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FORM REGISTER -->
+            <div id="registerSection" class="space-y-6 hidden">
+                <div class="text-center space-y-2">
+                    <div class="w-14 h-14 bg-emerald-600 text-white rounded-2xl mx-auto flex items-center justify-center text-2xl shadow-lg shadow-emerald-200">📝</div>
+                    <h2 class="text-xl font-bold text-slate-900">Pendaftaran Akun Baru</h2>
+                    <p class="text-xs text-slate-500">Buat akun user baru untuk akses PT tertentu</p>
+                </div>
+
+                <form onsubmit="handleRegister(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Buat Username</label>
+                        <input type="text" id="regUsername" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="Username baru">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Buat Password</label>
+                        <div class="relative">
+                            <input type="password" id="regPassword" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 pr-10" placeholder="••••••••">
+                            <button type="button" onclick="togglePassword('regPassword', 'eyeIconReg')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
+                                <span id="eyeIconReg">👁️‍🗨️</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Nama PT / Hak Akses Utama</label>
+                        <input type="text" id="regAllowedPt" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="Contoh: PT ABC (Atau ketik ALL untuk admin)">
+                    </div>
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl shadow-lg transition cursor-pointer text-sm">Daftar Sekarang ✨</button>
+                </form>
+
+                <div class="text-center text-xs text-slate-500">
+                    Sudah punya akun? <button onclick="switchAuthMode('login')" class="text-emerald-600 font-bold hover:underline cursor-pointer">Login di sini</button>
+                </div>
+            </div>
+
+            <!-- FORM RESET PASSWORD -->
+            <div id="resetSection" class="space-y-6 hidden">
+                <div class="text-center space-y-2">
+                    <div class="w-14 h-14 bg-rose-600 text-white rounded-2xl mx-auto flex items-center justify-center text-2xl shadow-lg shadow-rose-200">🔄</div>
+                    <h2 class="text-xl font-bold text-slate-900">Reset Password</h2>
+                    <p class="text-xs text-slate-500">Masukkan username dan password baru Anda</p>
+                </div>
+
+                <form onsubmit="handleResetPassword(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Username Terdaftar</label>
+                        <input type="text" id="resetUsername" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500" placeholder="Username Anda">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Password Baru</label>
+                        <div class="relative">
+                            <input type="password" id="resetNewPassword" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500 pr-10" placeholder="••••••••">
+                            <button type="button" onclick="togglePassword('resetNewPassword', 'eyeIconReset')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
+                                <span id="eyeIconReset">👁️‍🗨️</span>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-semibold py-3 rounded-xl shadow-lg transition cursor-pointer text-sm">Perbarui Password 🔑</button>
+                </form>
+
+                <div class="text-center text-xs text-slate-500">
+                    Ingat password Anda? <button onclick="switchAuthMode('login')" class="text-rose-600 font-bold hover:underline cursor-pointer">Kembali ke Login</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- OVERLAY ANIMASI PROSES / LOADING PREMIUM -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4 transition-all duration-300">
+        <div class="bg-white/90 backdrop-blur-md px-8 py-6 rounded-3xl shadow-2xl border border-slate-100 flex flex-col items-center gap-4 text-center max-w-xs transform scale-95">
+            <div class="relative w-12 h-12">
+                <div class="absolute inset-0 border-4 border-indigo-200 rounded-full"></div>
+                <div class="absolute inset-0 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+            </div>
+            <div class="space-y-1">
+                <h4 id="loadingTitle" class="font-bold text-sm text-slate-900 tracking-wide">Sedang Memproses...</h4>
+                <p id="loadingDesc" class="text-xs text-slate-500">Menyimpan data ke Cloud, mohon tunggu sebentar...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- UTAMA APLIKASI -->
+    <div id="appContainer" class="hidden">
+        <!-- Header / Navbar dengan Icon Aplikasi -->
+        <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+            <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0 flex-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="w-10 h-10 shrink-0 shadow-md rounded-xl">
+                        <defs>
+                            <linearGradient id="navBg" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#4f46e5" />
+                                <stop offset="100%" stop-color="#3730a3" />
+                            </linearGradient>
+                            <linearGradient id="navAcc" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#818cf8" />
+                                <stop offset="100%" stop-color="#c7d2fe" />
+                            </linearGradient>
+                        </defs>
+                        <rect x="32" y="32" width="448" height="448" rx="104" fill="url(#navBg)" />
+                        <path d="M356 228c-4.4 0-8.8.4-13.1 1.2C331.4 191.1 295.4 164 252 164c-42.5 0-77.7 30.7-85.3 71.1-23.4 3.7-40.7 23.9-40.7 48.1 0 26.8 21.8 48.8 48.8 48.8h181.8c24.6 0 44.6-20 44.6-44.6 0-23.7-18.5-43.1-42.2-43.4z" fill="url(#navAcc)" opacity="0.9" />
+                        <g fill="#ffffff">
+                            <rect x="136" y="276" width="240" height="32" rx="8" opacity="0.95" />
+                            <circle cx="160" cy="292" r="6" fill="#4f46e5" />
+                            <rect x="136" y="324" width="240" height="32" rx="8" opacity="0.75" />
+                            <circle cx="160" cy="340" r="6" fill="#4f46e5" />
+                            <rect x="136" y="372" width="240" height="32" rx="8" opacity="0.55" />
+                            <circle cx="160" cy="388" r="6" fill="#4f46e5" />
+                        </g>
+                        <circle cx="256" cy="192" r="24" fill="#ffffff" />
+                        <path d="M244 204h24v36h-24z" fill="#ffffff" />
+                    </svg>
+                    <div class="min-w-0 flex-1">
+                        <h1 class="text-sm md:text-lg font-bold text-slate-900 truncate">Manajemen Inventaris Google Sheets</h1>
+                        <p class="text-[11px] text-slate-400 truncate">Login sebagai: <span id="userSessionBadge" class="font-bold text-indigo-600"></span></p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 print-hidden">
+                    <div class="relative">
+                        <button onclick="toggleSettingsMenu(event)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-3 py-2 rounded-xl text-xs md:text-sm transition cursor-pointer flex items-center gap-1.5 border border-slate-200">
+                            <span>⚙️</span>
+                            <span class="hidden sm:inline">Pengaturan</span>
+                            <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </button>
+
+                        <div id="settingsDropdown" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-50">
+                            <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv" class="hidden" onchange="importExcel(event)">
+                            <button onclick="loadDataFromCloud(); closeSettingsMenu();" class="w-full text-left px-4 py-2.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 flex items-center gap-2.5 cursor-pointer">🔄 Refresh Data dari Cloud</button>
+                            <button onclick="downloadExcelTemplate(); closeSettingsMenu();" class="w-full text-left px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer">📥 Download Template Excel</button>
+                            <button onclick="document.getElementById('excelFileInput').click(); closeSettingsMenu();" class="w-full text-left px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer">📊 Import dari Excel</button>
+                            <button onclick="exportToExcel(); closeSettingsMenu();" class="w-full text-left px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer">📤 Export ke Excel</button>
+                            <button onclick="openPreviewModal(); closeSettingsMenu();" class="w-full text-left px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer">💬 Preview & Kirim WA</button>
+                            <button onclick="window.print(); closeSettingsMenu();" class="w-full text-left px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer">🖨️ Cetak Report</button>
+                        </div>
+                    </div>
+                    <button onclick="handleLogout()" class="bg-rose-50 hover:bg-rose-100 text-rose-600 font-medium px-3 py-2 rounded-xl text-xs md:text-sm transition cursor-pointer">🚪 Logout</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto p-4 md:p-8 space-y-6">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 print-hidden">
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
+                    <!-- Filter PT -->
+                    <div class="flex items-center gap-3 w-full md:w-auto">
+                        <div class="w-9 h-9 shrink-0 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600 font-bold text-sm">🏢</div>
+                        <div class="flex-1 md:w-60">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Filter Berdasarkan PT</label>
+                            <select id="ptDropdownFilter" onchange="onPtDropdownChange(this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                                <option value="ALL">🌐 Semua PT (Gabungan)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Filter Branch / Cabang -->
+                    <div class="flex items-center gap-3 w-full md:w-auto">
+                        <div class="flex-1 md:w-56">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Filter Branch / Cabang</label>
+                            <select id="branchDropdownFilter" onchange="onBranchDropdownChange(this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer">
+                                <option value="ALL">🌐 Semua Branch</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex gap-2">
+                    <button onclick="switchReportTab('reguler')" id="btnReportReguler" class="flex-1 md:flex-none px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white cursor-pointer transition shadow-xs">📦 Inventaris</button>
+                    <button onclick="switchReportTab('maintenance')" id="btnReportMaintenance" class="flex-1 md:flex-none px-4 py-2 rounded-xl text-xs font-semibold bg-slate-200 text-slate-700 cursor-pointer transition">🔧 Maintenance</button>
+                </div>
+            </div>
+
+            <div id="print-area" class="bg-white p-4 md:p-8 rounded-2xl shadow-sm border border-slate-200">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 pb-4 border-b border-slate-100 gap-4">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2 mb-1">
+                            <h2 id="tableHeaderTitle" class="text-base md:text-lg font-semibold text-slate-800">Semua Laporan Barang Anda</h2>
+                            <!-- TOMBOL / BADGE TOTAL ASET & TOTAL ASET SERVICE -->
+                            <div class="flex items-center gap-2">
+                                <span class="bg-indigo-50 text-indigo-700 text-xs font-bold px-3 py-1 rounded-xl border border-indigo-100 flex items-center gap-1">
+                                    <span>📦 Total Aset:</span> <span id="badgeTotalAsset">0</span>
+                                </span>
+                                <span class="bg-amber-50 text-amber-700 text-xs font-bold px-3 py-1 rounded-xl border border-amber-100 flex items-center gap-1">
+                                    <span>🔧 Total Service:</span> <span id="badgeTotalMaintenance">0</span>
+                                </span>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-400">Daftar inventaris dan riwayat pemeliharaan yang tersinkronisasi</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div id="syncStatus" class="text-[11px] font-medium text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full hidden">☁️ Tersinkronisasi</div>
+                        <div class="text-xs font-medium text-slate-500 bg-slate-100 px-3 py-1.5 rounded-xl">Total Ditampilkan: <span id="totalItemCount" class="font-bold text-slate-800">0</span> Item</div>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <table class="w-full border-collapse text-left text-sm">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-600 uppercase text-xs tracking-wider border-b border-slate-200">
+                                <th class="px-3 md:px-4 py-3 text-center w-12">No</th>
+                                <th class="px-3 md:px-4 py-3 text-center w-20">QR Code</th>
+                                <th class="px-3 md:px-4 py-3 print-hidden-col">PT</th>
+                                <th class="px-3 md:px-4 py-3">Branch / Cabang</th>
+                                <th class="px-3 md:px-4 py-3">No. Aset</th>
+                                <th class="px-3 md:px-4 py-3">No. SN</th>
+                                <th class="px-3 md:px-4 py-3">Nama Barang</th>
+                                <th class="px-3 md:px-4 py-3">Lokasi / GPS</th>
+                                <th class="px-3 md:px-4 py-3 text-center">Kondisi</th>
+                                <th class="px-3 md:px-4 py-3 text-center print-hidden w-28">
+                                    <div class="flex items-center justify-center gap-1.5">
+                                        <span>Aksi</span>
+                                        <button onclick="toggleSortMode()" id="filterSortBtn" title="Urutkan Nama" class="text-slate-400 hover:text-indigo-600 cursor-pointer transition p-1 rounded-md">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707L15 13.414V19a1 1 0 01-.553.894l-4 2A1 1 0 019 21v-7.586L3.293 6.707A1 1 0 013 6V4z"></path></svg>
+                                        </button>
+                                    </div>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemTableBody" class="divide-y divide-slate-100 text-slate-700 text-xs md:text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+
+        <div class="fixed bottom-6 right-6 z-40 print-hidden">
+            <button onclick="openInputModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white w-14 h-14 rounded-full shadow-2xl flex items-center justify-center text-3xl font-bold transition-all duration-300 hover:scale-110 active:scale-95 cursor-pointer" title="Tambah Barang Baru">+</button>
+        </div>
+    </div>
+
+    <!-- MODAL FORM INPUT / EDIT -->
+    <div id="inputModal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-xs hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-indigo-600 text-white px-6 py-4 flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <span id="modalIcon">✍️</span>
+                    <h3 id="modalTitle" class="font-semibold text-base">Form Input Barang Baru</h3>
+                </div>
+                <button onclick="closeInputModal()" class="text-indigo-200 hover:text-white text-xl font-bold cursor-pointer">&times;</button>
+            </div>
+            
+            <div class="p-6 flex-1 overflow-y-auto">
+                <form id="itemForm" class="space-y-4">
+                    <input type="hidden" id="editIndex" value="-1">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Mode Form</label>
+                        <div class="flex bg-slate-100 border border-slate-200 rounded-xl p-1 gap-1">
+                            <div id="switchReguler" onclick="pilihModeForm('reguler')" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg text-xs font-semibold cursor-pointer transition bg-indigo-600 text-white shadow-sm"><span>📦</span><span>Reguler</span></div>
+                            <div id="switchMaintenance" onclick="pilihModeForm('maintenance')" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg text-xs font-semibold cursor-pointer transition text-slate-500"><span>🔧</span><span>Maintenance</span></div>
+                        </div>
+                        <select id="formMode" class="hidden" onchange="toggleFormMode()"><option value="reguler">Reguler</option><option value="maintenance">Maintenance</option></select>
+                    </div>
+
+                    <!-- PILIHAN NAMA PT -->
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Nama PT / Perusahaan</label>
+                        <select id="companyNameSelect" onchange="onCompanySelectChange(this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer mb-2">
+                            <option value="">-- Pilih PT --</option>
+                            <option value="NEW_PT">➕ Tambah PT Baru...</option>
+                        </select>
+                        <input type="text" id="companyNameNew" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 hidden" placeholder="Ketik nama PT baru...">
+                    </div>
+
+                    <!-- PILIHAN BRANCH / CABANG -->
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Branch / Cabang</label>
+                        <select id="branchSelect" onchange="onBranchSelectChange(this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer mb-2">
+                            <option value="">-- Pilih Branch / Cabang --</option>
+                            <option value="NEW_BRANCH">➕ Tambah Branch Baru...</option>
+                        </select>
+                        <input type="text" id="branchNew" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 hidden" placeholder="Ketik nama branch baru...">
+                    </div>
+
+                    <!-- PILIHAN NO ASET -->
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">No. Aset</label>
+                        <select id="assetNumber" onchange="onAssetSelectChange(this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                            <option value="">-- Pilih No. Aset --</option>
+                        </select>
+                        <input type="text" id="assetNumberManual" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 hidden mt-2" placeholder="Contoh: AST-001">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">No. Serial Number (SN)</label>
+                        <input type="text" id="serialNumber" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Contoh: SN001">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Nama Barang</label>
+                        <input type="text" id="itemName" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Nama Barang">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Lokasi / Ruangan Input</label>
+                        <input type="text" id="itemType" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Contoh: Ruang Server Lt. 2 / Kasir Utama">
+                    </div>
+
+                    <!-- GPS LOKASI OTOMATIS -->
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Tagging Koordinat GPS</label>
+                            <button type="button" onclick="getGeoLocation()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1">
+                                <span>📍</span> <span>Ambil Lokasi Saat Ini</span>
+                            </button>
+                        </div>
+                        <input type="text" id="itemLocationGps" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-800 font-mono" placeholder="Belum ada lokasi GPS (Opsional)" readonly>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Kondisi</label>
+                        <select id="itemCondition" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="Baik">Baik</option><option value="Rusak">Rusak</option><option value="Perbaikan">Perbaikan</option>
+                        </select>
+                    </div>
+
+                    <div id="maintenanceFields" class="space-y-4 hidden bg-amber-50/60 p-4 rounded-xl border border-amber-200">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-amber-700 mb-1.5">Tindakan Maintenance</label>
+                            <input type="text" id="maintenanceAction" class="w-full bg-white border border-amber-200 rounded-xl px-4 py-3 text-sm text-slate-800" placeholder="Servis / Ganti Suku Cadang">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-amber-700 mb-1.5">Biaya (Rp)</label>
+                            <input type="number" id="maintenanceCost" min="0" class="w-full bg-white border border-amber-200 rounded-xl px-4 py-3 text-sm text-slate-800" placeholder="0">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Catatan</label>
+                        <input type="text" id="itemNote" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800" placeholder="Opsional">
+                    </div>
+                </form>
+            </div>
+
+            <div class="bg-slate-50 px-6 py-4 flex justify-end gap-3 border-t border-slate-100">
+                <button type="button" onclick="closeInputModal()" class="px-4 py-2.5 bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold cursor-pointer">Batal</button>
+                <button type="button" onclick="submitForm()" class="px-5 py-2.5 bg-indigo-600 text-white rounded-xl text-xs font-semibold shadow-lg cursor-pointer">Simpan ke Cloud</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL QR CODE & CETAK QR CODE -->
+    <div id="barcodeModal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-xs hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden flex flex-col text-center p-6 space-y-4">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="font-bold text-sm text-slate-800">QR Code Aset Terbuat ✨</h3>
+                <button onclick="closeBarcodeModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
+            </div>
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 flex flex-col items-center justify-center space-y-2">
+                <div id="generatedQrContainer" class="bg-white p-2 rounded-lg shadow-xs"></div>
+                <div id="barcodeTextInfo" class="text-xs font-semibold text-slate-700"></div>
+            </div>
+            <div class="flex gap-2 pt-2">
+                <button onclick="printSingleBarcode()" class="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-md cursor-pointer">🖨️ Cetak QR Code</button>
+                <button onclick="closeBarcodeModal()" class="py-2.5 px-4 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-semibold cursor-pointer">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PREVIEW WA -->
+    <div id="previewModal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-xs hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center">
+                <h3 class="font-semibold text-base">Preview Pesan WhatsApp</h3>
+                <button onclick="closePreviewModal()" class="text-slate-400 hover:text-white text-xl font-bold cursor-pointer">&times;</button>
+            </div>
+            <div class="p-6 flex-1 overflow-y-auto space-y-2">
+                <textarea id="waTextPreview" class="w-full h-64 bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs font-mono text-slate-800"></textarea>
+            </div>
+            <div class="bg-slate-50 px-6 py-4 flex justify-end gap-3 border-t border-slate-100">
+                <button onclick="closePreviewModal()" class="px-4 py-2.5 bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold cursor-pointer">Batal</button>
+                <button onclick="sendToWhatsApp()" class="px-5 py-2.5 bg-emerald-600 text-white rounded-xl text-xs font-semibold cursor-pointer">Kirim ke WA</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT UTAMA -->
+    <script>
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz2F3Obh6vmyCTOioroXyY2fgcM18vbD0pRaOu71vIao1snXMd4ON2-3h05-rftZnm8FA/exec";
+        const BASE_WEB_URL = window.location.href.split('?')[0];
+
+        let items = [];
+        let currentReportType = 'reguler';
+        let currentSort = 'default';
+        let selectedPtFilter = 'ALL';
+        let selectedBranchFilter = 'ALL';
+        let currentUser = null;
+
+        window.onload = function() {
+            // Cek apakah halaman dibuka dari hasil scan QR (?sn=...)
+            const urlParams = new URLSearchParams(window.location.search);
+            const scannedSn = urlParams.get('sn');
+            if (scannedSn) {
+                loadPublicDataForScan(scannedSn);
+                return;
+            }
+
+            const savedSession = sessionStorage.getItem('inventory_user_session');
+            if (savedSession) {
+                currentUser = JSON.parse(savedSession);
+                initAppAfterLogin();
+            }
+        };
+
+        // Fungsi khusus menampilkan data dalam mode publik (View Only dari scan QR)
+        async function loadPublicDataForScan(targetSn) {
+            showLoading("Memuat Detail", "Mengambil informasi barang dari Cloud...");
+            try {
+                let response = await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ action: "load" })
+                });
+                let result = await response.json();
+                hideLoading();
+
+                if (result.status === "success") {
+                    items = result.items || [];
+                    let targetItem = items.find(i => i.serialNumber === targetSn);
+                    
+                    if (targetItem) {
+                        document.getElementById('authPage').classList.add('hidden');
+                        document.getElementById('appContainer').classList.remove('hidden');
+                        
+                        document.getElementById('userSessionBadge').innerText = "Tamu (Mode View Only - Hasil Scan QR)";
+                        
+                        // Sembunyikan tombol aksi edit/tambah/pengaturan untuk publik
+                        document.querySelector('header .print-hidden').style.display = 'none';
+                        document.querySelector('.fixed.bottom-6.right-6').style.display = 'none';
+
+                        renderPublicView(targetItem);
+                    } else {
+                        alert("Barang dengan Serial Number tersebut tidak ditemukan di sistem.");
+                        document.getElementById('authPage').classList.remove('hidden');
+                        document.getElementById('appContainer').classList.add('hidden');
+                    }
+                }
+            } catch (error) {
+                hideLoading();
+                alert("Gagal memuat data publik.");
+            }
+        }
+
+        function renderPublicView(item) {
+            const tbody = document.getElementById('itemTableBody');
+            document.getElementById('tableHeaderTitle').innerText = `Detail Aset Hasil Scan: ${item.itemName}`;
+            document.getElementById('badgeTotalAsset').innerText = "1";
+            document.getElementById('badgeTotalMaintenance').innerText = "0";
+            document.getElementById('totalItemCount').innerText = "1";
+
+            let locationDisplay = `<span class="bg-indigo-50 text-indigo-700 text-xs px-2 py-0.5 rounded-md">${item.itemType || '-'}</span>`;
+            if (item.gpsLocation) {
+                locationDisplay += `<div class="text-[10px] text-slate-400 font-mono mt-0.5">📍 ${item.gpsLocation}</div>`;
+            }
+
+            tbody.innerHTML = `
+                <tr class="bg-indigo-50/50">
+                    <td class="px-3 py-3 text-center text-slate-500">1</td>
+                    <td class="px-3 py-3 text-center font-bold text-indigo-600">QR</td>
+                    <td class="px-3 py-3 font-semibold text-indigo-700">${item.companyName || 'Umum'}</td>
+                    <td class="px-3 py-3 font-medium text-slate-700">${item.branch || 'Pusat'}</td>
+                    <td class="px-3 py-3 font-mono">${item.assetNumber || '-'}</td>
+                    <td class="px-3 py-3 font-mono font-medium">${item.serialNumber}</td>
+                    <td class="px-3 py-3 font-bold">${item.itemName}</td>
+                    <td class="px-3 py-3">${locationDisplay}</td>
+                    <td class="px-3 py-3 text-center"><span class="bg-emerald-50 text-emerald-700 text-xs px-2 py-0.5 rounded-md">${item.itemCondition}</span></td>
+                    <td class="px-3 py-3 text-center text-slate-400 italic">View Only</td>
+                </tr>
+            `;
+        }
+
+        function togglePassword(inputId, iconId) {
+            const inputField = document.getElementById(inputId);
+            const iconSpan = document.getElementById(iconId);
+            if (inputField.type === "password") {
+                inputField.type = "text";
+                iconSpan.innerText = "👁️";
+            } else {
+                inputField.type = "password";
+                iconSpan.innerText = "👁️‍🗨️";
+            }
+        }
+
+        function switchAuthMode(mode) {
+            document.getElementById('loginSection').classList.add('hidden');
+            document.getElementById('registerSection').classList.add('hidden');
+            document.getElementById('resetSection').classList.add('hidden');
+
+            if (mode === 'register') {
+                document.getElementById('registerSection').classList.remove('hidden');
+            } else if (mode === 'reset') {
+                document.getElementById('resetSection').classList.remove('hidden');
+            } else {
+                document.getElementById('loginSection').classList.remove('hidden');
+            }
+        }
+
+        async function handleLogin(event) {
+            event.preventDefault();
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+
+            showLoading("Login", "Memverifikasi akun...");
+            try {
+                let response = await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ action: "login", username, password })
+                });
+                let result = await response.json();
+                hideLoading();
+
+                if (result.status === "success") {
+                    currentUser = { username: result.username, role: result.role, allowedPt: result.allowedPt };
+                    sessionStorage.setItem('inventory_user_session', JSON.stringify(currentUser));
+                    initAppAfterLogin();
+                } else {
+                    alert(result.message);
+                }
+            } catch (error) {
+                hideLoading();
+                alert("Gagal terhubung ke server.");
+            }
+        }
+
+        async function handleRegister(event) {
+            event.preventDefault();
+            const username = document.getElementById('regUsername').value.trim();
+            const password = document.getElementById('regPassword').value.trim();
+            const allowedPt = document.getElementById('regAllowedPt').value.trim();
+
+            showLoading("Pendaftaran", "Mendaftarkan akun baru...");
+            try {
+                let response = await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ action: "register", username, password, allowedPt })
+                });
+                let result = await response.json();
+                hideLoading();
+
+                alert(result.message);
+                if (result.status === "success") {
+                    switchAuthMode('login');
+                }
+            } catch (error) {
+                hideLoading();
+                alert("Gagal melakukan pendaftaran.");
+            }
+        }
+
+        async function handleResetPassword(event) {
+            event.preventDefault();
+            const username = document.getElementById('resetUsername').value.trim();
+            const newPassword = document.getElementById('resetNewPassword').value.trim();
+
+            showLoading("Reset Password", "Memperbarui password Anda...");
+            try {
+                let response = await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ action: "reset_password", username, newPassword })
+                });
+                let result = await response.json();
+                hideLoading();
+
+                alert(result.message);
+                if (result.status === "success") {
+                    switchAuthMode('login');
+                }
+            } catch (error) {
+                hideLoading();
+                alert("Gagal mereset password.");
+            }
+        }
+
+        function initAppAfterLogin() {
+            document.getElementById('authPage').classList.add('hidden');
+            document.getElementById('appContainer').classList.remove('hidden');
+            document.getElementById('userSessionBadge').innerText = `${currentUser.username} (${currentUser.role.toUpperCase()})`;
+
+            selectedPtFilter = 'ALL';
+            selectedBranchFilter = 'ALL';
+            loadDataFromCloud();
+        }
+
+        function handleLogout() {
+            sessionStorage.removeItem('inventory_user_session');
+            window.location.href = BASE_WEB_URL;
+        }
+
+        function showLoading(title, desc) {
+            document.getElementById('loadingTitle').innerText = title;
+            document.getElementById('loadingDesc').innerText = desc || "Menyimpan data ke Cloud, mohon tunggu sebentar...";
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.add('hidden');
+        }
+
+        function toggleSettingsMenu(event) {
+            event.stopPropagation();
+            document.getElementById('settingsDropdown').classList.toggle('hidden');
+        }
+
+        function closeSettingsMenu() {
+            document.getElementById('settingsDropdown').classList.add('hidden');
+        }
+
+        window.addEventListener('click', closeSettingsMenu);
+
+        async function loadDataFromCloud() {
+            showLoading("Memuat Data", "Mengambil data inventaris dari Cloud...");
+            try {
+                let response = await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ action: "load" })
+                });
+                let result = await response.json();
+                if (result.status === "success") {
+                    items = result.items || [];
+                    renderTable();
+                    updateFormCompanyDropdown();
+                    updateFormBranchDropdown();
+                    updateFormAssetDropdown();
+                    const badge = document.getElementById('syncStatus');
+                    badge.innerText = "☁️ Tersinkronisasi";
+                    badge.classList.remove('hidden');
+                }
+            } catch (error) {
+                alert("Gagal memuat data cloud.");
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function switchReportTab(type) {
+            currentReportType = type;
+            const btnReg = document.getElementById('btnReportReguler');
+            const btnMaint = document.getElementById('btnReportMaintenance');
+            
+            if (type === 'reguler') {
+                btnReg.className = "flex-1 md:flex-none px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white cursor-pointer shadow-xs";
+                btnMaint.className = "flex-1 md:flex-none px-4 py-2 rounded-xl text-xs font-semibold bg-slate-200 text-slate-700 cursor-pointer";
+            } else {
+                btnMaint.className = "flex-1 md:flex-none px-4 py-2 rounded-xl text-xs font-semibold bg-amber-600 text-white cursor-pointer shadow-xs";
+                btnReg.className = "flex-1 md:flex-none px-4 py-2 rounded-xl text-xs font-semibold bg-slate-200 text-slate-700 cursor-pointer";
+            }
+            renderTable();
+        }
+
+        function pilihModeForm(mode) {
+            document.getElementById('formMode').value = mode;
+            const btnReg = document.getElementById('switchReguler');
+            const btnMaint = document.getElementById('switchMaintenance');
+
+            if (mode === 'reguler') {
+                btnReg.className = "flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg text-xs font-semibold cursor-pointer transition bg-indigo-600 text-white shadow-sm";
+                btnMaint.className = "flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg text-xs font-semibold cursor-pointer transition text-slate-500";
+            } else {
+                btnMaint.className = "flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg text-xs font-semibold cursor-pointer transition bg-amber-600 text-white shadow-sm";
+                btnReg.className = "flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg text-xs font-semibold cursor-pointer transition text-slate-500";
+            }
+            toggleFormMode();
+        }
+
+        function toggleFormMode() {
+            const mode = document.getElementById('formMode').value;
+            const maintenanceFields = document.getElementById('maintenanceFields');
+            if (mode === 'maintenance') {
+                maintenanceFields.classList.remove('hidden');
+            } else {
+                maintenanceFields.classList.add('hidden');
+            }
+        }
+
+        function toggleSortMode() {
+            const sortBtn = document.getElementById('filterSortBtn');
+            if (currentSort === 'default') {
+                currentSort = 'name_asc';
+                sortBtn.classList.add('text-indigo-600', 'bg-indigo-50');
+            } else if (currentSort === 'name_asc') {
+                currentSort = 'name_desc';
+                sortBtn.classList.add('text-indigo-600', 'bg-indigo-50');
+            } else {
+                currentSort = 'default';
+                sortBtn.classList.remove('text-indigo-600', 'bg-indigo-50');
+            }
+            renderTable();
+        }
+
+        function onPtDropdownChange(value) {
+            selectedPtFilter = value;
+            selectedBranchFilter = 'ALL';
+            renderTable();
+        }
+
+        function onBranchDropdownChange(value) {
+            selectedBranchFilter = value;
+            renderTable();
+        }
+
+        function onCompanySelectChange(value) {
+            const newPtInput = document.getElementById('companyNameNew');
+            if (value === 'NEW_PT') {
+                newPtInput.classList.remove('hidden');
+                newPtInput.value = '';
+                newPtInput.focus();
+            } else {
+                newPtInput.classList.add('hidden');
+                newPtInput.value = value;
+            }
+            updateFormBranchDropdown();
+            updateFormAssetDropdown();
+        }
+
+        function onBranchSelectChange(value) {
+            const newBranchInput = document.getElementById('branchNew');
+            if (value === 'NEW_BRANCH') {
+                newBranchInput.classList.remove('hidden');
+                newBranchInput.value = '';
+                newBranchInput.focus();
+            } else {
+                newBranchInput.classList.add('hidden');
+                newBranchInput.value = value;
+            }
+            updateFormAssetDropdown();
+        }
+
+        function updateFormCompanyDropdown() {
+            const dropdown = document.getElementById('companyNameSelect');
+            let ptSet = new Set();
+            
+            items.forEach(item => {
+                if (item.companyName) ptSet.add(item.companyName.trim());
+            });
+
+            let optionsHtml = `<option value="">-- Pilih PT --</option>`;
+            ptSet.forEach(pt => {
+                optionsHtml += `<option value="${pt}">${pt}</option>`;
+            });
+            optionsHtml += `<option value="NEW_PT">➕ Tambah PT Baru...</option>`;
+            
+            dropdown.innerHTML = optionsHtml;
+        }
+
+        function updateFormBranchDropdown() {
+            const companyVal = document.getElementById('companyNameSelect').value;
+            const dropdown = document.getElementById('branchSelect');
+            let branchSet = new Set();
+            
+            items.forEach(item => {
+                if (item.companyName && item.companyName.trim() === companyVal && item.branch) {
+                    branchSet.add(item.branch.trim());
+                }
+            });
+
+            let optionsHtml = `<option value="">-- Pilih Branch / Cabang --</option>`;
+            branchSet.forEach(branch => {
+                optionsHtml += `<option value="${branch}">${branch}</option>`;
+            });
+            optionsHtml += `<option value="NEW_BRANCH">➕ Tambah Branch Baru...</option>`;
+            
+            dropdown.innerHTML = optionsHtml;
+        }
+
+        function updateFormAssetDropdown() {
+            const companyVal = document.getElementById('companyNameSelect').value;
+            const branchVal = document.getElementById('branchSelect').value;
+            const dropdown = document.getElementById('assetNumber');
+            
+            let assetList = [];
+            items.forEach(item => {
+                let matchPt = (!companyVal || (item.companyName && item.companyName.trim() === companyVal));
+                let matchBranch = (!branchVal || (item.branch && item.branch.trim() === branchVal));
+                
+                if (matchPt && matchBranch && item.assetNumber) {
+                    assetList.push(item);
+                }
+            });
+
+            let optionsHtml = `<option value="">-- Pilih No. Aset --</option>`;
+            assetList.forEach(item => {
+                optionsHtml += `<option value="${item.serialNumber}">[${item.assetNumber}] ${item.itemName} (${item.serialNumber})</option>`;
+            });
+            optionsHtml += `<option value="NEW_ASSET">➕ Ketik Manual Aset Baru...</option>`;
+            
+            dropdown.innerHTML = optionsHtml;
+        }
+
+        function onAssetSelectChange(serialNum) {
+            const manualInput = document.getElementById('assetNumberManual');
+            const snInput = document.getElementById('serialNumber');
+            const nameInput = document.getElementById('itemName');
+            const typeInput = document.getElementById('itemType');
+
+            if (serialNum === 'NEW_ASSET') {
+                manualInput.classList.remove('hidden');
+                manualInput.value = '';
+                manualInput.focus();
+                snInput.value = '';
+                snInput.readOnly = false;
+                nameInput.value = '';
+                nameInput.readOnly = false;
+                typeInput.value = '';
+            } else {
+                manualInput.classList.add('hidden');
+                snInput.readOnly = true;
+                nameInput.readOnly = true;
+
+                let selectedItem = items.find(i => i.serialNumber === serialNum);
+                if (selectedItem) {
+                    manualInput.value = selectedItem.assetNumber || '';
+                    snInput.value = selectedItem.serialNumber;
+                    nameInput.value = selectedItem.itemName;
+                    typeInput.value = selectedItem.itemType || '';
+                }
+            }
+        }
+
+        function getGeoLocation() {
+            if (navigator.geolocation) {
+                showLoading("GPS", "Mendeteksi lokasi perangkat Anda...");
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        hideLoading();
+                        const lat = position.coords.latitude;
+                        const lon = position.coords.longitude;
+                        const gpsString = `Lat: ${lat.toFixed(6)}, Lon: ${lon.toFixed(6)}`;
+                        document.getElementById('itemLocationGps').value = gpsString;
+                    },
+                    (error) => {
+                        hideLoading();
+                        alert("Gagal mendeteksi lokasi. Pastikan izin GPS/Location di browser Anda aktif.");
+                    },
+                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+                );
+            } else {
+                alert("Browser Anda tidak mendukung fitur Geolocation.");
+            }
+        }
+
+        function downloadExcelTemplate() {
+            let templateData = [
+                ["Nama PT", "Branch", "No. Aset", "No. SN", "Nama Barang", "Lokasi", "GPS", "Kondisi", "Catatan"],
+                ["PT ABC", "Cabang Jakarta", "AST-001", "SN001", "Laptop Asus", "Ruang Server", "Lat: -6.2, Lon: 106.8", "Baik", "Divisi IT"]
+            ];
+            const worksheet = XLSX.utils.aoa_to_sheet(templateData);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Template");
+            XLSX.writeFile(workbook, "Template_Import.xlsx");
+        }
+
+        function exportToExcel() {
+            let dataToExport = items.filter(item => {
+                if (currentReportType === 'maintenance') return item.formMode === 'maintenance';
+                return item.formMode !== 'maintenance';
+            });
+
+            if (currentUser && currentUser.role === 'user' && currentUser.username) {
+                dataToExport = dataToExport.filter(item => {
+                    return item.createdBy && item.createdBy.toLowerCase() === currentUser.username.toLowerCase();
+                });
+            }
+
+            if (selectedPtFilter !== 'ALL') {
+                dataToExport = dataToExport.filter(item => (item.companyName ? item.companyName.trim() : 'Umum') === selectedPtFilter);
+            }
+            if (selectedBranchFilter !== 'ALL') {
+                dataToExport = dataToExport.filter(item => (item.branch ? item.branch.trim() : 'Pusat') === selectedBranchFilter);
+            }
+
+            if (dataToExport.length === 0) { 
+                alert("Tidak ada data milik Anda yang dapat diexport pada tampilan ini!"); 
+                return; 
+            }
+
+            const exportData = [["Nama PT", "Branch", "No. Aset", "No. SN", "Nama Barang", "Lokasi", "GPS", "Kondisi", "Mode", "Tindakan", "Biaya", "Catatan", "Pembuat"]];
+            dataToExport.forEach(item => {
+                exportData.push([
+                    item.companyName, 
+                    item.branch || '',
+                    item.assetNumber, 
+                    item.serialNumber, 
+                    item.itemName, 
+                    item.itemType, 
+                    item.gpsLocation || '',
+                    item.itemCondition, 
+                    item.formMode, 
+                    item.maintenanceAction, 
+                    item.maintenanceCost, 
+                    item.itemNote, 
+                    item.createdBy
+                ]);
+            });
+
+            const ws = XLSX.utils.aoa_to_sheet(exportData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Laporan");
+            XLSX.writeFile(wb, "Export_Inventaris_Pribadi.xlsx");
+        }
+
+        function importExcel(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                const data = new Uint8Array(e.target.result);
+                const wb = XLSX.read(data, {type: 'array'});
+                const ws = wb.Sheets[wb.SheetNames[0]];
+                const rows = XLSX.utils.sheet_to_json(ws, {header: 1});
+                
+                showLoading("Import", "Mengimpor data ke Google Sheets...");
+                for (let i = 1; i < rows.length; i++) {
+                    const r = rows[i];
+                    if (r && r[3] && r[4]) {
+                        const newItem = {
+                            companyName: String(r[0] || 'Umum').trim(),
+                            branch: String(r[1] || 'Pusat').trim(),
+                            assetNumber: String(r[2] || '').trim(),
+                            serialNumber: String(r[3] || '').trim(),
+                            itemName: String(r[4] || '').trim(),
+                            itemType: String(r[5] || '').trim(),
+                            gpsLocation: String(r[6] || '').trim(),
+                            itemCondition: String(r[7] || 'Baik').trim(),
+                            formMode: 'reguler',
+                            createdBy: currentUser ? currentUser.username : 'admin',
+                            itemPhoto: ''
+                        };
+                        await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: "save", item: newItem }) });
+                        items.push(newItem);
+                    }
+                }
+                hideLoading();
+                renderTable();
+                updateFormCompanyDropdown();
+                updateFormBranchDropdown();
+                updateFormAssetDropdown();
+                alert("Import selesai!");
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('itemTableBody');
+            tbody.innerHTML = '';
+
+            let totalRegulerCount = items.filter(i => i.formMode !== 'maintenance').length;
+            let totalMaintCount = items.filter(i => i.formMode === 'maintenance').length;
+            document.getElementById('badgeTotalAsset').innerText = totalRegulerCount;
+            document.getElementById('badgeTotalMaintenance').innerText = totalMaintCount;
+
+            let filteredItems = items.filter(item => {
+                if (currentReportType === 'maintenance') return item.formMode === 'maintenance';
+                return item.formMode !== 'maintenance';
+            });
+
+            renderPtDropdown(filteredItems);
+
+            if (selectedPtFilter !== 'ALL') {
+                filteredItems = filteredItems.filter(item => (item.companyName ? item.companyName.trim() : 'Umum') === selectedPtFilter);
+                document.getElementById('tableHeaderTitle').innerText = `Laporan PT: ${selectedPtFilter}`;
+            } else {
+                document.getElementById('tableHeaderTitle').innerText = "Semua Laporan Barang Anda";
+            }
+
+            renderBranchDropdown(filteredItems);
+
+            if (selectedBranchFilter !== 'ALL') {
+                filteredItems = filteredItems.filter(item => (item.branch ? item.branch.trim() : 'Pusat') === selectedBranchFilter);
+                document.getElementById('tableHeaderTitle').innerText += ` | Branch: ${selectedBranchFilter}`;
+            }
+
+            if (currentSort === 'name_asc') {
+                filteredItems.sort((a, b) => (a.itemName || '').localeCompare(b.itemName || ''));
+            } else if (currentSort === 'name_desc') {
+                filteredItems.sort((a, b) => (b.itemName || '').localeCompare(a.itemName || ''));
+            }
+
+            document.getElementById('totalItemCount').innerText = filteredItems.length;
+
+            if (filteredItems.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="10" class="text-center py-8 text-slate-400 italic">Belum ada data barang tercatat.</td></tr>`;
+                return;
+            }
+
+            filteredItems.forEach((item, index) => {
+                const actualIndex = items.indexOf(item);
+                const row = document.createElement('tr');
+                row.className = "hover:bg-slate-50 transition";
+
+                const isOwner = currentUser && item.createdBy && (item.createdBy.toLowerCase() === currentUser.username.toLowerCase());
+                let actionButtons = '';
+                if (isOwner || (currentUser && currentUser.role === 'admin')) {
+                    actionButtons = `
+                        <button onclick="editItem(${actualIndex})" class="bg-sky-50 text-sky-600 px-2 py-1 rounded-lg text-xs font-semibold cursor-pointer">Edit</button>
+                        <button onclick="deleteItem(${actualIndex})" class="bg-rose-50 text-rose-600 px-2 py-1 rounded-lg text-xs font-semibold cursor-pointer">Hapus</button>
+                    `;
+                } else {
+                    actionButtons = `<span class="text-slate-400 text-[11px] italic">View Only (${item.createdBy || 'Admin'})</span>`;
+                }
+
+                const qrContainerId = `qr_container_${actualIndex}`;
+                let locationDisplay = `<span class="bg-indigo-50 text-indigo-700 text-xs px-2 py-0.5 rounded-md">${item.itemType || '-'}</span>`;
+                if (item.gpsLocation) {
+                    locationDisplay += `<div class="text-[10px] text-slate-400 font-mono mt-0.5">📍 ${item.gpsLocation}</div>`;
+                }
+
+                row.innerHTML = `
+                    <td class="px-3 py-3 text-center text-slate-500">${index + 1}</td>
+                    <td class="px-3 py-3 text-center">
+                        <div id="${qrContainerId}" onclick="showBarcodeModal('${item.serialNumber}', '${item.itemName}')" class="qrcode-box cursor-pointer mx-auto hover:opacity-80 transition" title="Klik untuk memperbesar QR Code"></div>
+                    </td>
+                    <td class="px-3 py-3 font-semibold text-indigo-700 print-hidden-col">${item.companyName || 'Umum'}</td>
+                    <td class="px-3 py-3 font-medium text-slate-700">${item.branch || 'Pusat'}</td>
+                    <td class="px-3 py-3 font-mono">${item.assetNumber || '-'}</td>
+                    <td class="px-3 py-3 font-mono font-medium">${item.serialNumber}</td>
+                    <td class="px-3 py-3 font-medium">${item.itemName}</td>
+                    <td class="px-3 py-3">${locationDisplay}</td>
+                    <td class="px-3 py-3 text-center"><span class="bg-emerald-50 text-emerald-700 text-xs px-2 py-0.5 rounded-md">${item.itemCondition}</span></td>
+                    <td class="px-3 py-3 text-center print-hidden flex items-center justify-center gap-1.5">
+                        ${actionButtons}
+                    </td>
+                `;
+                tbody.appendChild(row);
+
+                try {
+                    setTimeout(() => {
+                        const el = document.getElementById(qrContainerId);
+                        if (el && el.innerHTML === "") {
+                            const qrTargetUrl = `${BASE_WEB_URL}?sn=${encodeURIComponent(item.serialNumber)}`;
+                            new QRCode(el, {
+                                text: qrTargetUrl,
+                                width: 50,
+                                height: 50,
+                                colorDark : "#000000",
+                                colorLight : "#ffffff",
+                                correctLevel : QRCode.CorrectLevel.H
+                            });
+                        }
+                    }, 50);
+                } catch(e) {}
+            });
+        }
+
+        function renderPtDropdown(dataList) {
+            const dropdown = document.getElementById('ptDropdownFilter');
+            let ptGroup = {};
+            
+            dataList.forEach(item => {
+                let pt = item.companyName ? item.companyName.trim() : 'Umum';
+                if (!ptGroup[pt]) ptGroup[pt] = 0;
+                ptGroup[pt]++;
+            });
+
+            let optionsHtml = `<option value="ALL">🌐 Semua PT (${dataList.length} Item)</option>`;
+            Object.keys(ptGroup).sort().forEach(pt => {
+                optionsHtml += `<option value="${pt}" ${selectedPtFilter === pt ? 'selected' : ''}>🏢 ${pt} (${ptGroup[pt]} Unit)</option>`;
+            });
+            dropdown.innerHTML = optionsHtml;
+            dropdown.disabled = false;
+        }
+
+        function renderBranchDropdown(dataList) {
+            const dropdown = document.getElementById('branchDropdownFilter');
+            let branchSet = new Set();
+            
+            dataList.forEach(item => {
+                let branch = item.branch ? item.branch.trim() : 'Pusat';
+                branchSet.add(branch);
+            });
+
+            let optionsHtml = `<option value="ALL">🌐 Semua Branch (${dataList.length} Item)</option>`;
+            branchSet.forEach(branch => {
+                let count = dataList.filter(item => (item.branch ? item.branch.trim() : 'Pusat') === branch).length;
+                optionsHtml += `<option value="${branch}" ${selectedBranchFilter === branch ? 'selected' : ''}>📍 ${branch} (${count} Unit)</option>`;
+            });
+            dropdown.innerHTML = optionsHtml;
+        }
+
+        function openInputModal() {
+            document.getElementById('editIndex').value = "-1";
+            document.getElementById('itemForm').reset();
+            
+            updateFormCompanyDropdown();
+            document.getElementById('companyNameSelect').value = "";
+            document.getElementById('companyNameNew').value = "";
+            document.getElementById('companyNameNew').classList.add('hidden');
+
+            updateFormBranchDropdown();
+            document.getElementById('branchSelect').value = "";
+            document.getElementById('branchNew').value = "";
+            document.getElementById('branchNew').classList.add('hidden');
+
+            updateFormAssetDropdown();
+            document.getElementById('assetNumber').value = "";
+            document.getElementById('assetNumberManual').value = "";
+            document.getElementById('assetNumberManual').classList.add('hidden');
+
+            document.getElementById('serialNumber').readOnly = false;
+            document.getElementById('itemName').readOnly = false;
+
+            pilihModeForm(currentReportType === 'maintenance' ? 'maintenance' : 'reguler');
+            document.getElementById('inputModal').classList.remove('hidden');
+        }
+
+        function editItem(index) {
+            const item = items[index];
+            const isOwner = currentUser && item.createdBy && (item.createdBy.toLowerCase() === currentUser.username.toLowerCase());
+            if (!isOwner && currentUser.role !== 'admin') {
+                alert("Anda tidak memiliki izin untuk mengedit data milik user lain!");
+                return;
+            }
+
+            document.getElementById('editIndex').value = index;
+            pilihModeForm(item.formMode || 'reguler');
+            
+            updateFormCompanyDropdown();
+            const selectEl = document.getElementById('companyNameSelect');
+            const newPtInput = document.getElementById('companyNameNew');
+            selectEl.value = item.companyName || '';
+            newPtInput.classList.add('hidden');
+            newPtInput.value = item.companyName || '';
+
+            updateFormBranchDropdown();
+            const branchSelectEl = document.getElementById('branchSelect');
+            const newBranchInput = document.getElementById('branchNew');
+            branchSelectEl.value = item.branch || '';
+            newBranchInput.classList.add('hidden');
+            newBranchInput.value = item.branch || '';
+
+            updateFormAssetDropdown();
+            const assetSelectEl = document.getElementById('assetNumber');
+            const assetManualInput = document.getElementById('assetNumberManual');
+            
+            assetManualInput.classList.add('hidden');
+            assetSelectEl.value = item.serialNumber || '';
+
+            document.getElementById('serialNumber').value = item.serialNumber || '';
+            document.getElementById('serialNumber').readOnly = true;
+
+            document.getElementById('itemName').value = item.itemName || '';
+            document.getElementById('itemName').readOnly = true;
+
+            document.getElementById('itemType').value = item.itemType || '';
+            document.getElementById('itemLocationGps').value = item.gpsLocation || '';
+            document.getElementById('itemCondition').value = item.itemCondition || 'Baik';
+            document.getElementById('maintenanceAction').value = item.maintenanceAction || '';
+            document.getElementById('maintenanceCost').value = item.maintenanceCost || '';
+            document.getElementById('itemNote').value = item.itemNote || '';
+            
+            document.getElementById('inputModal').classList.remove('hidden');
+        }
+
+        function closeInputModal() {
+            document.getElementById('inputModal').classList.add('hidden');
+        }
+
+        async function submitForm() {
+            const editIndex = parseInt(document.getElementById('editIndex').value);
+            const formMode = document.getElementById('formMode').value;
+            
+            const selectVal = document.getElementById('companyNameSelect').value;
+            const newPtVal = document.getElementById('companyNameNew').value.trim();
+            const companyName = (selectVal === 'NEW_PT') ? newPtVal : selectVal;
+
+            const branchSelectVal = document.getElementById('branchSelect').value;
+            const branchNewVal = document.getElementById('branchNew').value.trim();
+            const branch = (branchSelectVal === 'NEW_BRANCH') ? branchNewVal : branchSelectVal;
+
+            const assetSelectVal = document.getElementById('assetNumber').value;
+            const assetManualVal = document.getElementById('assetNumberManual').value.trim();
+            const assetNumber = (assetSelectVal === 'NEW_ASSET') ? assetManualVal : (assetManualVal || assetSelectVal);
+
+            const serialNumber = document.getElementById('serialNumber').value.trim();
+            const itemName = document.getElementById('itemName').value.trim();
+            const itemType = document.getElementById('itemType').value.trim();
+            const gpsLocation = document.getElementById('itemLocationGps').value.trim();
+            const itemCondition = document.getElementById('itemCondition').value;
+            const maintenanceAction = document.getElementById('maintenanceAction').value.trim();
+            const maintenanceCost = document.getElementById('maintenanceCost').value.trim();
+            const itemNote = document.getElementById('itemNote').value.trim();
+
+            if (!companyName || !branch || !serialNumber || !itemName) {
+                alert("Mohon isi Nama PT, Branch/Cabang, Serial Number, dan Nama Barang!");
+                return;
+            }
+
+            const dataObj = { 
+                companyName, 
+                branch,
+                assetNumber, 
+                serialNumber, 
+                itemName, 
+                itemType, 
+                gpsLocation,
+                itemCondition, 
+                formMode, 
+                maintenanceAction, 
+                maintenanceCost, 
+                itemNote, 
+                createdBy: editIndex >= 0 ? items[editIndex].createdBy : (currentUser ? currentUser.username : 'admin'),
+                itemPhoto: '' 
+            };
+
+            showLoading("Menyimpan", "Mengirim data baru ke Cloud...");
+            try {
+                await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ action: "save", item: dataObj })
+                });
+
+                if (editIndex >= 0) {
+                    items[editIndex] = dataObj;
+                } else {
+                    items.push(dataObj);
+                }
+
+                closeInputModal();
+                loadDataFromCloud();
+                hideLoading();
+
+                showBarcodeModal(serialNumber, itemName);
+            } catch (e) {
+                hideLoading();
+                alert("Gagal menyimpan data.");
+            }
+        }
+
+        function showBarcodeModal(serialNum, itemName) {
+            document.getElementById('barcodeTextInfo').innerText = `${itemName} (${serialNum})`;
+            document.getElementById('barcodeModal').classList.remove('hidden');
+            
+            const container = document.getElementById('generatedQrContainer');
+            container.innerHTML = "";
+            const qrTargetUrl = `${BASE_WEB_URL}?sn=${encodeURIComponent(serialNum)}`;
+            new QRCode(container, {
+                text: qrTargetUrl,
+                width: 140,
+                height: 140,
+                colorDark : "#000000",
+                colorLight : "#ffffff",
+                correctLevel : QRCode.CorrectLevel.H
+            });
+        }
+
+        function closeBarcodeModal() {
+            document.getElementById('barcodeModal').classList.add('hidden');
+        }
+
+        function printSingleBarcode() {
+            const qrHtml = document.getElementById('generatedQrContainer').innerHTML;
+            const textInfo = document.getElementById('barcodeTextInfo').innerText;
+            
+            let printWin = window.open('', '', 'width=400,height=400');
+            printWin.document.write(`<html><head><title>Cetak QR Code</title><style>body{font-family:sans-serif;text-align:center;padding:20px;}</style></head><body>`);
+            printWin.document.write(`<h3>Label QR Code Aset</h3>`);
+            printWin.document.write(qrHtml);
+            printWin.document.write(`<p style="margin-top:15px;"><b>${textInfo}</b></p>`);
+            printWin.document.write(`</body></html>`);
+            printWin.document.close();
+            printWin.focus();
+            setTimeout(() => { printWin.print(); printWin.close(); }, 500);
+        }
+
+        async function deleteItem(index) {
+            const itemToDelete = items[index];
+            const isOwner = currentUser && itemToDelete.createdBy && (itemToDelete.createdBy.toLowerCase() === currentUser.username.toLowerCase());
+            if (!isOwner && currentUser.role !== 'admin') {
+                alert("Anda tidak memiliki izin untuk menghapus data milik user lain!");
+                return;
+            }
+
+            if (!confirm("Hapus item ini dari Google Sheets?")) return;
+
+            showLoading("Menghapus", "Menghapus data dari Cloud...");
+            try {
+                await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ action: "delete", item: itemToDelete })
+                });
+                items.splice(index, 1);
+                renderTable();
+                updateFormCompanyDropdown();
+                updateFormBranchDropdown();
+                updateFormAssetDropdown();
+                hideLoading();
+                alert("Berhasil dihapus!");
+            } catch (e) {
+                hideLoading();
+                alert("Gagal menghapus data.");
+            }
+        }
+
+        function openPreviewModal() {
+            let dataToPreview = items.filter(item => {
+                if (currentReportType === 'maintenance') return item.formMode === 'maintenance';
+                return item.formMode !== 'maintenance';
+            });
+
+            if (selectedPtFilter !== 'ALL') {
+                dataToPreview = dataToPreview.filter(item => (item.companyName ? item.companyName.trim() : 'Umum') === selectedPtFilter);
+            }
+            if (selectedBranchFilter !== 'ALL') {
+                dataToPreview = dataToPreview.filter(item => (item.branch ? item.branch.trim() : 'Pusat') === selectedBranchFilter);
+            }
+
+            if (dataToPreview.length === 0) { 
+                alert("Belum ada data pada PT / Branch yang dipilih."); 
+                return; 
+            }
+
+            let titleName = selectedPtFilter === 'ALL' ? 'SEMUA PT' : selectedPtFilter;
+            if (selectedBranchFilter !== 'ALL') titleName += ` - ${selectedBranchFilter}`;
+
+            let text = `📋 *LAPORAN INVENTARIS - ${titleName}* 📋\n\n`;
+            
+            dataToPreview.forEach((item, i) => {
+                text += `${i+1}. [${item.companyName || 'Umum'} - ${item.branch || 'Pusat'}] ${item.itemName} (SN: ${item.serialNumber}) - ${item.itemCondition}\n`;
+            });
+
+            document.getElementById('waTextPreview').value = text;
+            document.getElementById('previewModal').classList.remove('hidden');
+        }
+
+        function closePreviewModal() {
+            document.getElementById('previewModal').classList.add('hidden');
+        }
+
+        function sendToWhatsApp() {
+            const text = document.getElementById('waTextPreview').value;
+            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
+            closePreviewModal();
+        }
+    </script>
+</body>
+</html>
