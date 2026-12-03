@@ -99,8 +99,8 @@ Yang dicek dari situs (browser, 3 Des 10:23–10:24 WIB, tanpa login):
   `hook JavaScript valid menurut node --check` supaya kesalahan ini
   tertangkap sebelum build. Ukuran sama seperti v+4 (arm64 17,7 MB,
   SHA256 `5ef2d9b3…e1c5ac3`, versionCode 2005).
-- Belum terkonfirmasi di HP user — menunggu user coba PDF, Export,
-  dan Import (ketiganya sempat ikut mati di v+3/v+4).
+- Dikonfirmasi user 3 Des ~19:17 WIB: PDF sudah bisa di v+5. (Status
+  Export + Import di v+5 belum dikonfirmasi terpisah.)
 
 ## Build ulang
 
